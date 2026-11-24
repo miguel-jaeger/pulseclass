@@ -49,17 +49,55 @@ días a las 02:00 de Perú:
 6. Publica todo como artefacto del workflow (retención 90 días), que es la copia que
    sobrevive si se pierde el acceso a InsForge y al equipo local.
 
-### Configuración pendiente (una sola vez)
+### Configuración del secreto de CI (una sola vez)
 
-Crear el secreto del repositorio con una **API key de usuario** de InsForge
-(dashboard → Profile → API Keys):
+El workflow necesita una **user API key** (`uak_...`) de InsForge. No sirve el token de
+sesión del CLI: caduca en 1 hora y no tiene permiso para gestionar claves.
+
+1. Crear la credencial en el dashboard:
+   <https://insforge.dev/dashboard/settings/api-keys> → **Create API Key**
+   - Nombre sugerido: `github-actions-backup`
+   - Expiración: **sin expiración** (o 90 días y renovarla antes)
+   - Copiar el valor en el momento: solo se muestra una vez.
+
+2. Guardarla en el repositorio (pide el valor oculto y no queda en el historial):
+
+```powershell
+./backup/scripts/set-ci-secret.ps1
+```
+
+   O manualmente:
+
+```powershell
+gh secret set INSFORGE_USER_API_KEY --repo miguel-jaeger/pulseclass
+```
+
+   En Linux/macOS o GitHub Actions:
 
 ```bash
-gh secret set INSFORGE_USER_API_KEY
+gh secret set INSFORGE_USER_API_KEY --repo <owner>/<repo>
+```
+
+3. Verificar y lanzar una ejecución de prueba:
+
+```powershell
+gh secret list --repo miguel-jaeger/pulseclass
+gh workflow run daily-db-backup.yml --repo miguel-jaeger/pulseclass
+gh run list --workflow daily-db-backup.yml --repo miguel-jaeger/pulseclass --limit 3
+gh run watch --repo miguel-jaeger/pulseclass
 ```
 
 Sin ese secreto el workflow falla a propósito: una salva que no corre es peor que un error
 visible.
+
+**Rotación**: crear una clave nueva en el dashboard, actualizar el secreto y borrar la
+anterior desde el mismo panel. La clave también se puede usar en local sin tocar tu sesión:
+
+```powershell
+$env:INSFORGE_ACCESS_TOKEN = "uak_..."
+npm run backup:list
+Remove-Item Env:\INSFORGE_ACCESS_TOKEN
+```
 
 ## Límites conocidos
 

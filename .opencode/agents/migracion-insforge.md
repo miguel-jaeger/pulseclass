@@ -292,6 +292,57 @@ Clasifica:
 Nunca escribas valores en el repo, en issues ni en este documento. Usa un `.env` local
 ignorado o un gestor (1Password, Bitwarden, Vault).
 
+### 7.1 Credencial duradera para CI: user API key (`uak_`)
+
+Los jobs automáticos (salvas, auditorías, exports) necesitan una credencial que no caduque
+cada hora. La única válida para operaciones de plataforma (listar/crear/descargar backups)
+es una **user API key**, y solo se puede crear desde el dashboard:
+
+1. Abrir el dashboard del proyecto: `https://<tu-frontend-insforge>/dashboard/settings/api-keys`
+   (por defecto `https://insforge.dev/dashboard/settings/api-keys`), sección **Profile → API Keys**.
+2. **Create API Key**: nombre descriptivo (`github-actions-backup`), expiración **sin
+   expiración** o 90 días. Copiar el valor en ese momento: empieza con `uak_` y no se vuelve
+   a mostrar (el dashboard puede revelarlo luego con `GET /account/v1/api-keys/{id}/reveal`).
+3. Probarla sin destruir la sesión local (la variable tiene prioridad, no reescribe
+   `~/.insforge/credentials.json`):
+
+```bash
+INSFORGE_ACCESS_TOKEN="uak_..." npx -y @insforge/cli current --json
+```
+
+4. Guardarla en el gestor de secretos del CI, nunca en el repo. Ejemplos:
+
+```bash
+# GitHub CLI (pide el valor de forma interactiva)
+gh secret set INSFORGE_USER_API_KEY --repo <owner>/<repo>
+
+# GitHub Actions: usarla en el job
+#   env: { INSFORGE_USER_API_KEY: ${{ secrets.INSFORGE_USER_API_KEY }} }
+#   run: npx -y @insforge/cli login --user-api-key "$INSFORGE_USER_API_KEY"
+```
+
+5. Verificar que el pipeline arranca en verde antes de confiar en él:
+
+```bash
+gh workflow run <workflow>.yml --repo <owner>/<repo>
+gh run list --workflow <workflow>.yml --repo <owner>/<repo> --limit 3
+gh run watch --repo <owner>/<repo>
+```
+
+Notas comprobadas:
+
+- El **token de sesión** del CLI (`~/.insforge/credentials.json`) caduca en 1 hora y su scope
+  (`user:read organizations:read projects:read projects:write`) **no permite gestionar API
+  keys**: `GET /account/v1/api-keys` responde `403`. No sirve como secreto de CI.
+- La **project API key** (`ik_...`, la de `.insforge/project.json`) sirve para el backend del
+  proyecto (SQL, tablas, funciones), pero **no** para operaciones de plataforma como
+  `backups list/create/latest`, que exigen credencial de usuario. No la uses como sustituto.
+- Rotación: crear clave nueva → actualizar el secreto del CI → borrar la anterior desde el
+  dashboard (`DELETE /account/v1/api-keys/{id}`). Si se filtra, revócala de inmediato:
+  equivale a la contraseña de tu cuenta.
+- En GitLab/Bitbucket/Vercel usa el mismo patrón: variable protegida `INSFORGE_USER_API_KEY`
+  y login por `--user-api-key`.
+
 ---
 
 ## 8. Fase 5 — Verificación del respaldo (antes de migrar)
@@ -304,6 +355,7 @@ Criterios de aceptación mínimos:
 - [ ] El dump de datos tiene el mismo número de filas por tabla que la base (tolerancia 0).
 - [ ] El snapshot cloud se descomprime (`gunzip -t`) y contiene `auth.users`.
 - [ ] Hay al menos dos copias fuera de InsForge (repo/CI + disco o nube).
+- [ ] El secreto `INSFORGE_USER_API_KEY` está configurado en el CI y el job corre en verde.
 - [ ] Restauración de prueba hecha en un proyecto/branch temporal (o al menos `db import`
       en un esquema vacío) y smoke test: login, dashboard, una calificación.
 

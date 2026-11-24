@@ -210,6 +210,8 @@ Depende del **rol de quien visualiza** (`effectiveRole`) y del **rol del autor**
   antes de tocar backups cloud, storage o auth.
 - Scripts: `backup/scripts/{backup,audit,manage}.mjs`. Detalle de uso en `backup/README.md`.
 - El secreto `INSFORGE_USER_API_KEY` del repositorio es obligatorio para el workflow diario.
+  Se crea en el dashboard (Profile → API Keys, empieza con `uak_`) y se carga con
+  `backup/scripts/set-ci-secret.ps1`; pasos exactos en `backup/README.md`.
 
 ## Backend (InsForge)
 
