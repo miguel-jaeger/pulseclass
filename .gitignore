@@ -45,3 +45,9 @@ cloudflare.key
 
 # Salidas compiladas dentro de src (Vite resuelve .js antes que .ts)
 src/**/*.js
+
+# Salvas locales de la base (contienen datos personales: nunca subir)
+backup/dumps/*
+backup/cloud/*
+!backup/dumps/.gitkeep
+!backup/cloud/.gitkeep

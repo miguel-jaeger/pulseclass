@@ -1,0 +1,78 @@
+name: Daily database backup
+
+# Salva diaria completa del proyecto InsForge:
+#   1. Descarga el snapshot cloud anterior a backup/cloud/
+#   2. Rota el snapshot cloud (borra el descargado y crea uno nuevo del día)
+#   3. Exporta datos + esquema + funciones/vistas/secuencias a backup/dumps/
+#   4. Regenera backup/schema/schema-latest.sql y copia las edge functions
+#   5. Publica todo como artefacto (copia fuera de InsForge y del equipo local)
+#
+# Requiere el secreto INSFORGE_USER_API_KEY (InsForge → Profile → API Keys).
+# Ver backup/README.md.
+
+on:
+  schedule:
+    # 07:00 UTC = 02:00 en Perú (UTC-5)
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Salva de base de datos
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      INSFORGE_PROJECT_ID: fe20a9f2-6130-4c9b-84db-c6f34a0133d1
+      TZ: America/Lima
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Autenticar InsForge
+        env:
+          INSFORGE_USER_API_KEY: ${{ secrets.INSFORGE_USER_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${INSFORGE_USER_API_KEY:-}" ]; then
+            echo "::error::Falta el secreto INSFORGE_USER_API_KEY (InsForge → Profile → API Keys). Sin él la salva diaria no puede ejecutarse."
+            exit 1
+          fi
+          npx -y @insforge/cli login --user-api-key "$INSFORGE_USER_API_KEY"
+          npx -y @insforge/cli current --json
+
+      - name: Ejecutar salva
+        run: node backup/scripts/backup.mjs --keep 14
+
+      - name: Resumen
+        if: always()
+        run: |
+          echo "### Salva $(date -u +'%Y-%m-%d %H:%M UTC')" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          ls -lh backup/dumps backup/cloud backup/schema 2>/dev/null >> "$GITHUB_STEP_SUMMARY" || true
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Las funciones desplegadas quedan versionadas en \`backup/functions/\`." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar artefacto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ github.run_id }}
+          path: |
+            backup/dumps/
+            backup/cloud/
+            backup/schema/
+            backup/functions/
+          if-no-files-found: warn
+          retention-days: 90

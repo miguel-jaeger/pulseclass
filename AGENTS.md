@@ -195,6 +195,22 @@ Depende del **rol de quien visualiza** (`effectiveRole`) y del **rol del autor**
 - **Alcance:** `SessionDetailPage.tsx` (comentarios y sugerencias + respuestas), `SuggestionsPage.tsx` (tarjetas y modal de detalle) y `StatisticsPage.tsx` (tabs Comentarios/Sugerencias: autor + respuestas).
 
 
+## Backups y migración
+
+- **Salva completa diaria** en `backup/` (GitHub Actions, 02:00 Perú):
+  `npm run backup` descarga el snapshot cloud, lo rota, exporta datos + esquema, copia las
+  edge functions desplegadas y verifica conteos de filas.
+- **Copia de emergencia de las funciones desplegadas**: `backup/functions/*.ts` (versionado).
+  `npm run backup:audit` la regenera y compara con `functions/` del repo; si difieren, falla.
+- **Esquema sin datos**: `backup/schema/schema-latest.sql` (versionado).
+- **Datos**: `backup/dumps/*.sql` y `backup/cloud/*.sql.gz` (ignorados en git: contienen datos
+  personales y hashes de contraseñas).
+- **Guía de migración reutilizable para cualquier proyecto InsForge**:
+  `.opencode/agents/migracion-insforge.md` (agente `migracion-insforge`). Léela completa
+  antes de tocar backups cloud, storage o auth.
+- Scripts: `backup/scripts/{backup,audit,manage}.mjs`. Detalle de uso en `backup/README.md`.
+- El secreto `INSFORGE_USER_API_KEY` del repositorio es obligatorio para el workflow diario.
+
 ## Backend (InsForge)
 
 ### Edge Functions

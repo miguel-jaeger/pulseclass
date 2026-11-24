@@ -1,0 +1,115 @@
+{
+  "generatedAt": "2026-11-24T11:13:51.434Z",
+  "project": {
+    "projectId": "fe20a9f2-6130-4c9b-84db-c6f34a0133d1",
+    "name": "Pulse Class",
+    "region": "us-west",
+    "url": "https://vph97w7w.us-west.insforge.app",
+    "appkey": "vph97w7w"
+  },
+  "deploymentUrl": "https://vph97w7w.function2.insforge.app",
+  "runtime": {
+    "status": "running"
+  },
+  "functions": [
+    {
+      "slug": "keepalive",
+      "id": "a0e28993-6945-43f9-9e7a-3a643024bfcb",
+      "status": "active",
+      "deployedAt": "2026-11-09T20:45:53.035Z",
+      "updatedAt": "2026-11-10T15:37:54.894Z",
+      "bytes": 2447,
+      "sha256": "6c30998a2f5ef99c3cc80326c730cdcd7d597ff6b0ed264c9456d1a27bcfe640",
+      "repoFile": "functions/keepalive.ts",
+      "matchesRepo": true
+    },
+    {
+      "slug": "auth-guard",
+      "id": "027a49c4-9b0f-4128-9466-7c822529b178",
+      "status": "active",
+      "deployedAt": "2026-11-06T19:51:15.387Z",
+      "updatedAt": "2026-11-06T20:29:29.137Z",
+      "bytes": 4192,
+      "sha256": "adc8d5ff385b9a1cf2700f67bb8245b9dfaab459b28da70a499c431420f4b6af",
+      "repoFile": "functions/auth-guard.ts",
+      "matchesRepo": true
+    },
+    {
+      "slug": "admin-create-user",
+      "id": "bc126051-f414-472d-9cf5-1b1298e789a3",
+      "status": "active",
+      "deployedAt": "2026-10-12T19:36:22.242Z",
+      "updatedAt": "2026-10-26T19:34:42.626Z",
+      "bytes": 5904,
+      "sha256": "03efb7bea2b7c4f400ed1fcac5493ad2373fe39176768d474e1d7fe1c5faa642",
+      "repoFile": "functions/admin-create-user.ts",
+      "matchesRepo": true
+    },
+    {
+      "slug": "init-statistics-counts",
+      "id": "1a858b9f-3421-4789-82ce-0a2ae83dbf52",
+      "status": "active",
+      "deployedAt": "2026-09-01T15:21:23.663Z",
+      "updatedAt": "2026-09-01T15:21:23.663Z",
+      "bytes": 1933,
+      "sha256": "0ddb27326a262d87e5643fd39562ee780b582eeb8ef2f2b1df2856dcbab2fbc8",
+      "repoFile": "functions/init-statistics-counts.ts",
+      "matchesRepo": true
+    },
+    {
+      "slug": "suggest",
+      "id": "91cb42fa-6954-49f7-a17e-6791bd4e4c52",
+      "status": "active",
+      "deployedAt": "2026-08-25T03:42:12.158Z",
+      "updatedAt": "2026-10-27T12:15:36.843Z",
+      "bytes": 18637,
+      "sha256": "29609e01372d70c8952b406c126d4e473d176e2ba7720c6cbed9f31252758851",
+      "repoFile": "functions/suggest.ts",
+      "matchesRepo": true
+    },
+    {
+      "slug": "delete-user",
+      "id": "b1dcc92c-e0e5-468f-baea-5cfc23ef668e",
+      "status": "active",
+      "deployedAt": "2026-08-24T20:04:02.918Z",
+      "updatedAt": "2026-10-13T03:47:50.876Z",
+      "bytes": 3806,
+      "sha256": "08635c484c1f234cb6efb5ee850849ce96a4d59096cb617dafe25765a29a8ef0",
+      "repoFile": "functions/delete-user.ts",
+      "matchesRepo": true
+    },
+    {
+      "slug": "csv-import-users",
+      "id": "39768790-42f3-405b-9117-4598a62c37cb",
+      "status": "active",
+      "deployedAt": "2026-08-24T19:44:23.232Z",
+      "updatedAt": "2026-10-12T19:36:43.763Z",
+      "bytes": 9772,
+      "sha256": "15beb2b740d3c9e8dc9ddce8e19f2b72cb076f57ac90270bc16a4cdc6962b9bb",
+      "repoFile": "functions/csv-import-users.ts",
+      "matchesRepo": true
+    },
+    {
+      "slug": "change-password",
+      "id": "6814e4e0-f557-42e3-bdad-d48162b62fcf",
+      "status": "active",
+      "deployedAt": "2026-08-24T15:26:24.341Z",
+      "updatedAt": "2026-08-24T19:44:48.465Z",
+      "bytes": 2615,
+      "sha256": "668cb77a7ba7f2bafe7fd0dc9c775754d46e28a2d7f378f474804e7bdf4ef802",
+      "repoFile": "functions/change-password.ts",
+      "matchesRepo": true
+    },
+    {
+      "slug": "admin-change-password",
+      "id": "121d8a93-6478-4b2c-b246-903d3fde101f",
+      "status": "active",
+      "deployedAt": "2026-08-24T15:25:04.567Z",
+      "updatedAt": "2026-10-13T03:48:00.132Z",
+      "bytes": 4175,
+      "sha256": "0a889ca0e3b4478973a78d815386fa4ca0acc2042439a16385596cae13419278",
+      "repoFile": "functions/admin-change-password.ts",
+      "matchesRepo": true
+    }
+  ]
+}
