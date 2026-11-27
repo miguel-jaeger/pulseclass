@@ -535,3 +535,46 @@ from auth.users;
 - Dejar en PostgREST un `pgrst.jwt_secret` de prueba.
 - Borrar el proyecto Cloud antes de varios días de estabilidad del nuevo.
 - Copiar secretos reservados entre instancias.
+
+---
+
+## 17. Anexo B: errores exactos, causa y solución
+
+Tabla de referencia rápida. Busca el mensaje exacto en logs o en la consola del navegador.
+
+| Error exacto | Causa | Solución |
+|---|---|---|
+| `PGRST301` + `JWSError JWSInvalidSignature` | `JWT_SECRET` del backend ≠ `PGRST_JWT_SECRET` de PostgREST | Igualar ambos con ≥32 caracteres. Redesplegar `insforge` y `postgrest`, o fijar `pgrst.jwt_secret` + `NOTIFY pgrst, 'reload config'` |
+| `AUTH_UNAUTHORIZED` + `Invalid token` | El backend todavía usa el secreto viejo, o el token se firmó con otro | Redesplegar `insforge`; comprobar con un token firmado con el secreto actual |
+| `Cannot use import statement outside a module` | Función ESM/TS desplegada en el runtime CJS de self-hosted | `npm run functions:build` y desplegar `functions/.build/<slug>.js` |
+| `Unexpected token 'export'` | Igual que el anterior | Igual |
+| `Unexpected token ':'` | Igual (TS en runtime CJS) | Igual |
+| `AUTH_OAUTH_CONFIG_ERROR` / “google OAuth is not properly configured” | El proveedor OAuth no existe en self-hosted (no hay shared key) | Crear cliente propio y cargarlo por env o `POST /api/auth/oauth/configs` |
+| CORS en `GET /api/auth/oauth/google` | El backend devolvió 502/error; Railway no añade CORS a sus errores | Revisar `/api/health`; esperar a que termine el redeploy |
+| `502` + `Application failed to respond` | Servicio reiniciando o crash-loop | Esperar 30–60 s; si persiste, revisar Deploy Logs. Sospecha: `ENCRYPTION_KEY` cambió con `JWT_SECRET` |
+| `Invalid credentials` en la app | Email/contraseña incorrectos | Comparar hash con el origen (`md5(password)`), probar usuario temporal, o resetear contraseña |
+| `Invalid admin credentials` en el dashboard | Se están usando usuarios de la app en el dashboard | Usar `ADMIN_EMAIL` / `ADMIN_PASSWORD` del servicio `insforge` |
+| `Managing database roles is not allowed` | El endpoint crudo bloquea `ALTER ROLE` | Solo diagnóstico: `DO` + `SET LOCAL ROLE postgres` + `EXECUTE`; nunca como rutina |
+| `Query could not be parsed and was rejected` | SQL multilínea pasado por `npx.cmd` en Windows (se corta en el primer salto) | Enviar el SQL en una sola línea |
+| `Changing SQL session configuration is not allowed` | Guard de texto detecta `set_config` | No usar `set_config`; usar el mecanismo soportado |
+| `db import` → `FORBIDDEN` en `auth` | El import no acepta el esquema `auth` | Extraer `COPY auth.users` y aplicar por el endpoint crudo |
+| `db import` → `INVALID_INPUT` con dump completo | Orden de dependencias | Restaurar por fases (§4.2) |
+| `db export` sin primary keys / triggers duplicados | Limitación del export | Recuperar PKs y triggers del origen y recrearlos |
+| `function storage.bucket_is_public(...) does not exist` | La instancia nueva no tiene esa función | Restaurar la función y las 4 políticas `storage_objects_owner_*` si se usa storage |
+| SMTP: `connect ENETUNREACH ...:465` | Railway sin salida IPv6 hacia Gmail | Usar puerto 587 o un relay con IPv4 |
+| El bundle sigue con la URL vieja | Variables de Vercel pisan `.env.production` | Usar nombres nuevos o editar las variables del proyecto; verificar el hash del asset |
+| `POST /api/auth/refresh 401` tras migrar | Sesión vieja o `JWT_SECRET` rotado | Es esperado: la app debe limpiar la sesión y pedir login |
+| `.insforge/project.json` apunta al proyecto viejo | El CLI quedó enlazado a Cloud | Revisar `oss_host` antes de creer que una operación se aplicó en la instancia nueva |
+| Secretos de 1 carácter tras copiarlos | En PowerShell, indexar un escalar devuelve el primer carácter | Usar `@(...)[0]` y verificar `length` antes de guardar |
+
+### Flujo de diagnóstico recomendado
+
+1. `GET /api/health` → ¿200? Si no, es despliegue/reinicio, no datos.
+2. `GET /api/database/records/<tabla>?select=id&limit=1` con la anon key:
+   - 200 → gateway + PostgREST + RLS OK.
+   - `PGRST301` → §5.
+   - otro 401 → clave/token.
+3. `GET /functions/keepalive` → ¿JSON de la función? Si hay error de sintaxis, §6.
+4. `POST /api/auth/sessions` con un usuario de prueba → ¿200? Si no, auth/credenciales.
+5. `GET /api/auth/oauth/google?...` → ¿`authUrl`? Si no, §8.
+6. Solo entonces revisar el frontend (bundle, CSP, sesión).
