@@ -208,6 +208,10 @@ Depende del **rol de quien visualiza** (`effectiveRole`) y del **rol del autor**
 - **Guía de migración reutilizable para cualquier proyecto InsForge**:
   `.opencode/agents/migracion-insforge.md` (agente `migracion-insforge`). Léela completa
   antes de tocar backups cloud, storage o auth.
+- **Guía de despliegue y diagnóstico self-hosted**:
+  `.opencode/agents/despliegue-insforge-selfhosted.md` (agente
+  `despliegue-insforge-selfhosted`). Cubre PostgREST/`JWT_SECRET`, edge functions en CommonJS,
+  OAuth propio, Vercel/CSP y verificación post-migración.
 - Scripts: `backup/scripts/{backup,audit,manage}.mjs`. Detalle de uso en `backup/README.md`.
 - El secreto `INSFORGE_USER_API_KEY` del repositorio es obligatorio para el workflow diario.
   Se crea en el dashboard (Profile → API Keys, empieza con `uak_`) y se carga con
