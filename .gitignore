@@ -15,6 +15,7 @@ dist-ssr
 
 # InsForge
 .insforge/
+functions/.build/
 
 # Editor directories and files
 .vscode/*
