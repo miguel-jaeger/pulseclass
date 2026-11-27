@@ -1,6 +1,10 @@
 import { createClient } from '@insforge/sdk'
 
-export const insforge = createClient({
-  baseUrl: import.meta.env.VITE_INSFORGE_URL,
-  anonKey: import.meta.env.VITE_INSFORGE_ANON_KEY
-})
+const baseUrl = (import.meta.env.VITE_INSFORGE_API_URL as string | undefined)?.trim() || ''
+const anonKey = (import.meta.env.VITE_INSFORGE_API_ANON_KEY as string | undefined)?.trim() || ''
+
+export const insforge = createClient({ baseUrl, anonKey })
+
+export const functionsUrl = baseUrl.includes('.insforge.app')
+  ? baseUrl.replace('.us-west.', '.function2.')
+  : `${baseUrl}/functions`
