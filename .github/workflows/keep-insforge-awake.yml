@@ -31,7 +31,7 @@ jobs:
       - name: Health check
         run: |
           set -euo pipefail
-          url="https://vph97w7w.us-west.insforge.app/api/health"
+          url="https://insforge-production-20289b8e.up.railway.app/api/health"
           body="$(curl -fsS --max-time 30 --retry 3 --retry-delay 10 "$url")"
           echo "Respuesta: $body"
           echo "$body" | jq -e '.status == "ok"' > /dev/null
@@ -45,7 +45,7 @@ jobs:
             echo "INSFORGE_ANON_KEY no configurada: se omite el ping a la base de datos."
             exit 0
           fi
-          url="https://vph97w7w.us-west.insforge.app/api/database/records/profiles?select=id&limit=1"
+          url="https://insforge-production-20289b8e.up.railway.app/api/database/records/profiles?select=id&limit=1"
           # Se envían apikey y Authorization: el ping debe llegar a Postgres,
           # no quedarse en un 401 del middleware de autenticación.
           code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 \

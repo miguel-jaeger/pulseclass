@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { insforge } from '../lib/insforge'
+import { functionsUrl, insforge } from '../lib/insforge'
 import { useAuth } from '../hooks/useAuth'
 import { useImpersonation } from '../hooks/useImpersonation'
 import { Pagination, usePagination } from '../components/Pagination'
@@ -10,7 +10,6 @@ const SuggestionsReport = lazy(() => import('../components/SuggestionsReport'))
 
 const CLOUDINARY_CLOUD = 'dhecags26'
 const CLOUDINARY_UPLOAD_PRESET = 'ml_default'
-const FUNCTIONS_URL = `${import.meta.env.VITE_INSFORGE_URL.replace('.us-west.', '.function2.')}`
 
 function formatCourses(courses: string[]): string {
   return courses.length > 1 ? `${courses[0]} y otros...` : courses[0]
@@ -37,7 +36,7 @@ async function suggestAction(action: string, id?: string, data?: Record<string, 
   const token = headers['Authorization']?.replace('Bearer ', '')
   if (!token) throw new Error('No autenticado')
 
-  const res = await fetch(`${FUNCTIONS_URL}/suggest`, {
+  const res = await fetch(`${functionsUrl}/suggest`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
     body: JSON.stringify({ action, id, data })
