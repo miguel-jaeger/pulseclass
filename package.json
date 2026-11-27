@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "functions:build": "node scripts/build-functions-cjs.mjs",
     "backup": "node backup/scripts/backup.mjs",
     "backup:audit": "node backup/scripts/audit.mjs",
     "backup:list": "node backup/scripts/manage.mjs list",
@@ -26,6 +27,7 @@
     "@types/react": "^19.1.4",
     "@types/react-dom": "^19.1.5",
     "@vitejs/plugin-react": "^4.4.1",
+    "esbuild": "^0.25.12",
     "tailwindcss": "^4.3.3",
     "typescript": "~5.7.2",
     "vite": "^6.3.5"
