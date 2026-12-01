@@ -1,5 +1,5 @@
 -- Database Export
--- Generated on: 2026-11-24T11:11:18.140Z
+-- Generated on: 2026-12-01T21:59:58.078Z
 -- Format: SQL
 -- Include Data: false
 -- Row Limit: 1000 rows per table
@@ -220,18 +220,6 @@ CREATE TRIGGER on_help_video_stats_change AFTER INSERT ON help_videos FOR EACH R
 CREATE TRIGGER on_help_video_stats_change AFTER DELETE ON help_videos FOR EACH ROW EXECUTE FUNCTION update_help_video_stats();
 CREATE TRIGGER on_help_video_stats_change AFTER UPDATE ON help_videos FOR EACH ROW EXECUTE FUNCTION update_help_video_stats();
 
--- Table: keepalive_runs
-CREATE TABLE IF NOT EXISTS keepalive_runs (id uuid NOT NULL DEFAULT gen_random_uuid(), source text NOT NULL DEFAULT 'external'::text, status text NOT NULL, http_status integer, message text, duration_ms integer NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT now());
-
--- Indexes for table: keepalive_runs
-CREATE INDEX keepalive_runs_created_at_idx ON public.keepalive_runs USING btree (created_at DESC);
-
--- RLS enabled for table: keepalive_runs
-ALTER TABLE keepalive_runs ENABLE ROW LEVEL SECURITY;
-
--- RLS policies for table: keepalive_runs
-CREATE POLICY "Admins can view keepalive runs" ON keepalive_runs FOR SELECT TO public USING ((get_user_role(auth.uid()) = 'admin'::text));
-
 -- Table: profiles
 CREATE TABLE IF NOT EXISTS profiles (id uuid NOT NULL DEFAULT gen_random_uuid(), user_id uuid NOT NULL, name text NOT NULL, role text NOT NULL DEFAULT 'student'::text, created_at timestamptz DEFAULT now(), email text, avatar_url text, theme text DEFAULT 'light'::text);
 
@@ -380,6 +368,17 @@ CREATE POLICY "Users can update own suggestions" ON suggestions FOR UPDATE TO pu
 CREATE POLICY sugerencias_visibles ON suggestions FOR SELECT TO public USING (((deleted_at IS NULL) OR (get_user_role(auth.uid()) = 'admin'::text)));
 
 -- Functions and Procedures
+-- Function: __migration_test_fn
+CREATE OR REPLACE FUNCTION public.__migration_test_fn()
+ RETURNS integer
+ LANGUAGE plpgsql
+AS $function$
+begin
+  return 1;
+end;
+$function$
+;
+
 -- Function: admin_delete_user
 CREATE OR REPLACE FUNCTION public.admin_delete_user(p_user_id uuid)
  RETURNS void
