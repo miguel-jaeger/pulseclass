@@ -20,7 +20,6 @@ const navItems = [
 const adminSubItems = [
   { to: '/admin', icon: 'people', label: 'Usuarios', roles: ['admin', 'coordinator'] },
   { to: '/admin/videos', icon: 'video_library', label: 'Videos', roles: ['admin', 'coordinator', 'teacher'] },
-  { to: '/admin/keepalive', icon: 'monitor_heart', label: 'Monitoreo', roles: ['admin'] },
 ]
 
 const bottomNavItems = [

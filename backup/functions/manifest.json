@@ -13,17 +13,6 @@
   },
   "functions": [
     {
-      "slug": "keepalive",
-      "id": "a0e28993-6945-43f9-9e7a-3a643024bfcb",
-      "status": "active",
-      "deployedAt": "2026-11-09T20:45:53.035Z",
-      "updatedAt": "2026-11-10T15:37:54.894Z",
-      "bytes": 2447,
-      "sha256": "6c30998a2f5ef99c3cc80326c730cdcd7d597ff6b0ed264c9456d1a27bcfe640",
-      "repoFile": "functions/keepalive.ts",
-      "matchesRepo": true
-    },
-    {
       "slug": "auth-guard",
       "id": "027a49c4-9b0f-4128-9466-7c822529b178",
       "status": "active",

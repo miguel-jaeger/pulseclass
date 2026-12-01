@@ -555,7 +555,7 @@ Datos concretos ya verificados; sirven de control para comparar una salva nueva.
 | Frontend | Vercel, `https://pulseclass-seven.vercel.app` |
 | Plan | Free (1 backup cloud manual) |
 
-**Base de datos (18 tablas, 4264 filas al corte)**
+**Base de datos (17 tablas, 4248 filas al corte)**
 
 | Tabla | Filas | Tabla | Filas |
 |---|---|---|---|
@@ -567,19 +567,16 @@ Datos concretos ya verificados; sirven de control para comparar una salva nueva.
 | sessions | 206 | help_likes | 3 |
 | comment_replies | 67 | help_video_stats | 1 |
 | comment_stars | 47 | help_comment_replies | 0 |
-| suggestions | 40 | keepalive_runs | 16 |
+| suggestions | 40 | — | — |
 
 Además: 16 funciones PL/pgSQL en `public`, 70 políticas RLS, 15 triggers, 0 vistas y 0
 secuencias en `public`. `auth.users` = 518 (446 con hash `$2b$`, 41 con `$2a$`, 31 solo
 OAuth sin contraseña), 32 usuarios Google y 11 GitHub.
 
-**Edge functions (9, todas idénticas al repo al corte)**
+**Edge functions (8, todas idénticas al repo al corte)**
 
 `admin-change-password`, `admin-create-user`, `auth-guard`, `change-password`,
-`csv-import-users`, `delete-user`, `init-statistics-counts`, `keepalive`, `suggest`.
-
-`keepalive` además corre por schedule `keepalive-daily` (`0 6 * * *`, GET) y por GitHub
-Actions (`.github/workflows/keep-insforge-awake.yml`).
+`csv-import-users`, `delete-user`, `init-statistics-counts`, `suggest`.
 
 **Storage**: sin buckets al corte (`[]`).
 
