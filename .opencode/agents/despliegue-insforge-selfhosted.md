@@ -54,7 +54,7 @@ funciones y secretos). No está pensada para multi-tenant por esquemas.
    instancia (`API_KEY`, `ANON_KEY`, `JWT_*`, `INSFORGE_BASE_URL`).
 5. **Alinear PostgREST** con `JWT_SECRET` (ver §5). Es el fallo más frecuente.
 6. **Desplegar edge functions** en CommonJS (ver §6).
-7. **Recrear schedules** (`keepalive`, etc.).
+7. **Recrear schedules** de edge functions (si el proyecto usa tareas programadas).
 8. **Configurar auth**: redirect URLs, SMTP, política de contraseñas.
 9. **Configurar OAuth propio** (ver §8).
 10. **Cambiar el frontend** (URL, anon key, CSP) y verificar el bundle (ver §7).
@@ -274,7 +274,6 @@ done
 Pruebas mínimas:
 
 ```bash
-curl -s "<NUEVA_URL>/functions/keepalive?source=test"
 curl -s -X POST "<NUEVA_URL>/functions/suggest" -H 'Content-Type: application/json' -d '{}'
 curl -s -X POST "<NUEVA_URL>/functions/auth-guard" -H 'Content-Type: application/json' -d '{}'
 ```
@@ -440,7 +439,7 @@ curl -s "<NUEVA_URL>/api/database/records/profiles?select=id&limit=1" \
   -H "apikey: <ANON_KEY>" -H "Authorization: Bearer <ANON_KEY>"
 
 # 3. Edge functions
-curl -s "<NUEVA_URL>/functions/keepalive?source=verificacion"
+curl -s -X POST "<NUEVA_URL>/functions/suggest" -H 'Content-Type: application/json' -d '{}'
 
 # 4. Login (usuario de prueba)
 curl -s -X POST "<NUEVA_URL>/api/auth/sessions" \
@@ -574,7 +573,7 @@ Tabla de referencia rápida. Busca el mensaje exacto en logs o en la consola del
    - 200 → gateway + PostgREST + RLS OK.
    - `PGRST301` → §5.
    - otro 401 → clave/token.
-3. `GET /functions/keepalive` → ¿JSON de la función? Si hay error de sintaxis, §6.
+3. `POST /functions/suggest` → ¿JSON de la función? Si hay error de sintaxis, §6.
 4. `POST /api/auth/sessions` con un usuario de prueba → ¿200? Si no, auth/credenciales.
 5. `GET /api/auth/oauth/google?...` → ¿`authUrl`? Si no, §8.
 6. Solo entonces revisar el frontend (bundle, CSP, sesión).
