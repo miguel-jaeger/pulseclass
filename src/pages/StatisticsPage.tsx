@@ -7,7 +7,7 @@ import { Pagination, usePagination } from '../components/Pagination'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend, LineChart, Line } from 'recharts'
 import { useTheme } from '../hooks/useTheme'
 import { formatDisplayName } from '../lib/formatDisplayName'
-import { ExportMenu } from '../components/ExportMenu'
+import { ExportActions } from '../components/ExportActions'
 import { printReport, type ReportItem, type ReportKind } from '../lib/exportReport'
 
 interface Course {
@@ -1112,15 +1112,12 @@ export function StatisticsPage() {
             </div>
 
             {activeTab !== 'overview' && (
-              <div className="flex items-center justify-between gap-sm mb-md">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-sm mb-md">
                 <p className="font-body-sm text-body-sm text-on-surface-variant min-w-0">
                   {activeList.length} {activeTab === 'comments' ? 'comentario' : 'sugerencia'}{activeList.length !== 1 ? 's' : ''} según los filtros activos
                 </p>
-                <ExportMenu
-                  variant="button"
-                  label={`Exportar (${activeList.length})`}
-                  title="Exportar los registros filtrados"
-                  className="shrink-0"
+                <ExportActions
+                  className="shrink-0 self-end sm:self-auto"
                   disabled={activeList.length === 0}
                   onExportPdf={() => handleExportReport(activeKind, activeList, 'pdf')}
                   onPrint={() => handleExportReport(activeKind, activeList, 'print')}
@@ -1185,8 +1182,7 @@ export function StatisticsPage() {
                           )}
                         </div>
                         <div className="ml-auto flex items-center gap-sm shrink-0">
-                          <ExportMenu
-                            title="Exportar comentario"
+                          <ExportActions
                             onExportPdf={() => handleExportReport('comment', [item], 'pdf', true)}
                             onPrint={() => handleExportReport('comment', [item], 'print', true)}
                           />
@@ -1426,8 +1422,7 @@ export function StatisticsPage() {
                           )}
                         </div>
                         <div className="ml-auto flex items-center gap-sm shrink-0">
-                          <ExportMenu
-                            title="Exportar sugerencia"
+                          <ExportActions
                             onExportPdf={() => handleExportReport('suggestion', [item], 'pdf', true)}
                             onPrint={() => handleExportReport('suggestion', [item], 'print', true)}
                           />
