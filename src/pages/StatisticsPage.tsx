@@ -1117,7 +1117,6 @@ export function StatisticsPage() {
                   {activeList.length} {activeTab === 'comments' ? 'comentario' : 'sugerencia'}{activeList.length !== 1 ? 's' : ''} según los filtros activos
                 </p>
                 <ExportActions
-                  variant="button"
                   className="shrink-0 self-end sm:self-auto"
                   disabled={activeList.length === 0}
                   onExportPdf={() => handleExportReport(activeKind, activeList, 'pdf')}
