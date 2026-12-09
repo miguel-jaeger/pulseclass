@@ -7,6 +7,8 @@ import { Pagination, usePagination } from '../components/Pagination'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend, LineChart, Line } from 'recharts'
 import { useTheme } from '../hooks/useTheme'
 import { formatDisplayName } from '../lib/formatDisplayName'
+import { ExportMenu } from '../components/ExportMenu'
+import { printReport, type ReportItem, type ReportKind } from '../lib/exportReport'
 
 interface Course {
   id: string
@@ -606,6 +608,72 @@ export function StatisticsPage() {
     }
   }
 
+  const getAuthorLabel = (itemId: string, studentId: string) =>
+    canSeeAuthor(itemId, authorMap[studentId]?.role) ? formatDisplayName(authorMap[studentId]?.name) : ''
+
+  const buildReportContext = (kind: ReportKind, source: RatedItem[], single = false) => ({
+    kind,
+    single,
+    items: source.map<ReportItem>(item => ({
+      id: item.id,
+      courseName: item.courseName,
+      sessionTitle: item.sessionTitle,
+      date: item.date,
+      score: item.score,
+      text: item.text,
+      author: getAuthorLabel(item.id, item.studentId),
+      createdAt: item.createdAt,
+      replies: (repliesMap[item.id] || [])
+        .filter(reply => (kind === 'suggestion' ? reply.reply_type === 'suggestion' : reply.reply_type !== 'suggestion'))
+        .map(reply => ({
+          author: canSeeAuthor(item.id, reply.user_role) ? formatDisplayName(reply.user_name) : '',
+          content: reply.content,
+          createdAt: reply.created_at
+        }))
+    })),
+    filters: {
+      dateStart,
+      dateEnd,
+      course: selectedCourse === 'all'
+        ? 'Todos los cursos'
+        : courses.find(c => c.id === selectedCourse)?.name || 'Todos los cursos',
+      teacher: selectedTeacher === 'all'
+        ? 'Todos los responsables'
+        : formatDisplayName(teachers.find(t => t.user_id === selectedTeacher)?.name || '') || 'Todos los responsables'
+    }
+  })
+
+  const handleExportReport = async (kind: ReportKind, source: RatedItem[], mode: 'pdf' | 'print', single = false) => {
+    if (source.length === 0) {
+      showToast('No hay registros para exportar', 'error')
+      return
+    }
+
+    const context = buildReportContext(kind, source, single)
+
+    if (mode === 'pdf') {
+      try {
+        const { downloadReportPdf } = await import('../lib/exportReportPdf')
+        downloadReportPdf(context)
+        showToast('PDF generado correctamente')
+      } catch {
+        showToast('No se pudo generar el PDF', 'error')
+      }
+      return
+    }
+
+    if (!printReport(context)) {
+      showToast('Habilita las ventanas emergentes para imprimir', 'error')
+    }
+  }
+
+  const activeList = activeTab === 'comments'
+    ? commentsWithSession
+    : activeTab === 'suggestions'
+      ? suggestionsWithSession
+      : []
+  const activeKind: ReportKind = activeTab === 'suggestions' ? 'suggestion' : 'comment'
+
   return (
     <div className="pb-20 md:pb-xl w-full max-w-full overflow-x-hidden">
       <header className="mb-xl">
@@ -1043,6 +1111,23 @@ export function StatisticsPage() {
               </button>
             </div>
 
+            {activeTab !== 'overview' && (
+              <div className="flex items-center justify-between gap-sm mb-md">
+                <p className="font-body-sm text-body-sm text-on-surface-variant min-w-0">
+                  {activeList.length} {activeTab === 'comments' ? 'comentario' : 'sugerencia'}{activeList.length !== 1 ? 's' : ''} según los filtros activos
+                </p>
+                <ExportMenu
+                  variant="button"
+                  label={`Exportar (${activeList.length})`}
+                  title="Exportar los registros filtrados"
+                  className="shrink-0"
+                  disabled={activeList.length === 0}
+                  onExportPdf={() => handleExportReport(activeKind, activeList, 'pdf')}
+                  onPrint={() => handleExportReport(activeKind, activeList, 'print')}
+                />
+              </div>
+            )}
+
             {activeTab === 'overview' && (
               <div className="space-y-md">
                 {sessionStats.length > 0 && (
@@ -1099,58 +1184,65 @@ export function StatisticsPage() {
                             </span>
                           )}
                         </div>
-                        {canEdit(item.studentId) && (
-                          <div className="ml-auto flex gap-sm shrink-0">
-                            {editingCommentId === item.id ? (
-                              <>
-                                <button
-                                  onClick={() => handleSaveComment(item.id)}
-                                  className="w-8 h-8 flex items-center justify-center rounded-full bg-primary text-on-primary transition-colors"
-                                  title="Guardar"
-                                >
-                                  <span className="material-symbols-outlined text-base">check</span>
-                                </button>
-                                <button
-                                  onClick={() => { setEditingCommentId(null); setEditingCommentText('') }}
-                                  className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-secondary-container transition-colors"
-                                  title="Cancelar"
-                                >
-                                  <span className="material-symbols-outlined text-base">close</span>
-                                </button>
-                              </>
-                            ) : (
-                              <>
-                                <button
-                                  onClick={() => { setEditingCommentId(item.id); setEditingCommentText(item.text) }}
-                                  className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-secondary-container transition-colors"
-                                  title="Editar"
-                                >
-                                  <span className="material-symbols-outlined text-base">edit</span>
-                                </button>
-                                <button
-                                  onClick={() => handleDeleteComment(item.id)}
-                                  className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-error-container hover:text-error transition-colors"
-                                  title="Eliminar"
-                                >
-                                  <span className="material-symbols-outlined text-base">delete</span>
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        )}
-                        {effectiveRole !== 'student' && (
-                          <button
-                            onClick={() => toggleAuthor(item.id)}
-                            className={`${canEdit(item.studentId) ? '' : 'ml-auto'} w-8 h-8 flex items-center justify-center rounded-full transition-colors ${
-                              canSeeAuthor(item.id)
-                                ? 'text-primary hover:bg-secondary-container'
-                                : 'text-on-surface-variant hover:bg-secondary-container'
-                            }`}
-                            title={canSeeAuthor(item.id) ? 'Ocultar datos del autor' : 'Mostrar datos del autor'}
-                          >
-                            <span className="material-symbols-outlined text-base">{canSeeAuthor(item.id) ? 'visibility' : 'visibility_off'}</span>
-                          </button>
-                        )}
+                        <div className="ml-auto flex items-center gap-sm shrink-0">
+                          <ExportMenu
+                            title="Exportar comentario"
+                            onExportPdf={() => handleExportReport('comment', [item], 'pdf', true)}
+                            onPrint={() => handleExportReport('comment', [item], 'print', true)}
+                          />
+                          {canEdit(item.studentId) && (
+                            <>
+                              {editingCommentId === item.id ? (
+                                <>
+                                  <button
+                                    onClick={() => handleSaveComment(item.id)}
+                                    className="w-8 h-8 flex items-center justify-center rounded-full bg-primary text-on-primary transition-colors"
+                                    title="Guardar"
+                                  >
+                                    <span className="material-symbols-outlined text-base">check</span>
+                                  </button>
+                                  <button
+                                    onClick={() => { setEditingCommentId(null); setEditingCommentText('') }}
+                                    className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-secondary-container transition-colors"
+                                    title="Cancelar"
+                                  >
+                                    <span className="material-symbols-outlined text-base">close</span>
+                                  </button>
+                                </>
+                              ) : (
+                                <>
+                                  <button
+                                    onClick={() => { setEditingCommentId(item.id); setEditingCommentText(item.text) }}
+                                    className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-secondary-container transition-colors"
+                                    title="Editar"
+                                  >
+                                    <span className="material-symbols-outlined text-base">edit</span>
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeleteComment(item.id)}
+                                    className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-error-container hover:text-error transition-colors"
+                                    title="Eliminar"
+                                  >
+                                    <span className="material-symbols-outlined text-base">delete</span>
+                                  </button>
+                                </>
+                              )}
+                            </>
+                          )}
+                          {effectiveRole !== 'student' && (
+                            <button
+                              onClick={() => toggleAuthor(item.id)}
+                              className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors ${
+                                canSeeAuthor(item.id)
+                                  ? 'text-primary hover:bg-secondary-container'
+                                  : 'text-on-surface-variant hover:bg-secondary-container'
+                              }`}
+                              title={canSeeAuthor(item.id) ? 'Ocultar datos del autor' : 'Mostrar datos del autor'}
+                            >
+                              <span className="material-symbols-outlined text-base">{canSeeAuthor(item.id) ? 'visibility' : 'visibility_off'}</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
                       {canSeeAuthor(item.id, authorMap[item.studentId]?.role) && (
                         <div className="flex flex-wrap items-center gap-xs text-on-surface-variant mb-xs pl-10">
@@ -1333,58 +1425,65 @@ export function StatisticsPage() {
                             </span>
                           )}
                         </div>
-                        {canEdit(item.studentId) && (
-                          <div className="ml-auto flex gap-sm shrink-0">
-                            {editingSuggestionId === item.id ? (
-                              <>
-                                <button
-                                  onClick={() => handleSaveSuggestion(item.id)}
-                                  className="w-8 h-8 flex items-center justify-center rounded-full bg-primary text-on-primary transition-colors"
-                                  title="Guardar"
-                                >
-                                  <span className="material-symbols-outlined text-base">check</span>
-                                </button>
-                                <button
-                                  onClick={() => { setEditingSuggestionId(null); setEditingSuggestionText('') }}
-                                  className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-secondary-container transition-colors"
-                                  title="Cancelar"
-                                >
-                                  <span className="material-symbols-outlined text-base">close</span>
-                                </button>
-                              </>
-                            ) : (
-                              <>
-                                <button
-                                  onClick={() => { setEditingSuggestionId(item.id); setEditingSuggestionText(item.text) }}
-                                  className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-secondary-container transition-colors"
-                                  title="Editar"
-                                >
-                                  <span className="material-symbols-outlined text-base">edit</span>
-                                </button>
-                                <button
-                                  onClick={() => handleDeleteSuggestion(item.id)}
-                                  className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-error-container hover:text-error transition-colors"
-                                  title="Eliminar"
-                                >
-                                  <span className="material-symbols-outlined text-base">delete</span>
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        )}
-                        {effectiveRole !== 'student' && (
-                          <button
-                            onClick={() => toggleAuthor(item.id)}
-                            className={`${canEdit(item.studentId) ? '' : 'ml-auto'} w-8 h-8 flex items-center justify-center rounded-full transition-colors ${
-                              canSeeAuthor(item.id)
-                                ? 'text-primary hover:bg-secondary-container'
-                                : 'text-on-surface-variant hover:bg-secondary-container'
-                            }`}
-                            title={canSeeAuthor(item.id) ? 'Ocultar datos del autor' : 'Mostrar datos del autor'}
-                          >
-                            <span className="material-symbols-outlined text-base">{canSeeAuthor(item.id) ? 'visibility' : 'visibility_off'}</span>
-                          </button>
-                        )}
+                        <div className="ml-auto flex items-center gap-sm shrink-0">
+                          <ExportMenu
+                            title="Exportar sugerencia"
+                            onExportPdf={() => handleExportReport('suggestion', [item], 'pdf', true)}
+                            onPrint={() => handleExportReport('suggestion', [item], 'print', true)}
+                          />
+                          {canEdit(item.studentId) && (
+                            <>
+                              {editingSuggestionId === item.id ? (
+                                <>
+                                  <button
+                                    onClick={() => handleSaveSuggestion(item.id)}
+                                    className="w-8 h-8 flex items-center justify-center rounded-full bg-primary text-on-primary transition-colors"
+                                    title="Guardar"
+                                  >
+                                    <span className="material-symbols-outlined text-base">check</span>
+                                  </button>
+                                  <button
+                                    onClick={() => { setEditingSuggestionId(null); setEditingSuggestionText('') }}
+                                    className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-secondary-container transition-colors"
+                                    title="Cancelar"
+                                  >
+                                    <span className="material-symbols-outlined text-base">close</span>
+                                  </button>
+                                </>
+                              ) : (
+                                <>
+                                  <button
+                                    onClick={() => { setEditingSuggestionId(item.id); setEditingSuggestionText(item.text) }}
+                                    className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-secondary-container transition-colors"
+                                    title="Editar"
+                                  >
+                                    <span className="material-symbols-outlined text-base">edit</span>
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeleteSuggestion(item.id)}
+                                    className="w-8 h-8 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-error-container hover:text-error transition-colors"
+                                    title="Eliminar"
+                                  >
+                                    <span className="material-symbols-outlined text-base">delete</span>
+                                  </button>
+                                </>
+                              )}
+                            </>
+                          )}
+                          {effectiveRole !== 'student' && (
+                            <button
+                              onClick={() => toggleAuthor(item.id)}
+                              className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors ${
+                                canSeeAuthor(item.id)
+                                  ? 'text-primary hover:bg-secondary-container'
+                                  : 'text-on-surface-variant hover:bg-secondary-container'
+                              }`}
+                              title={canSeeAuthor(item.id) ? 'Ocultar datos del autor' : 'Mostrar datos del autor'}
+                            >
+                              <span className="material-symbols-outlined text-base">{canSeeAuthor(item.id) ? 'visibility' : 'visibility_off'}</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
                       {canSeeAuthor(item.id, authorMap[item.studentId]?.role) && (
                         <div className="flex flex-wrap items-center gap-xs text-on-surface-variant mb-xs pl-10">
