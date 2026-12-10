@@ -120,6 +120,7 @@ export function StatisticsPage() {
   const [editingReply, setEditingReply] = useState<string | null>(null)
   const [editReplyText, setEditReplyText] = useState('')
   const [revealedAuthors, setRevealedAuthors] = useState<Set<string>>(new Set())
+  const [showAllAuthors, setShowAllAuthors] = useState(false)
   const [authorMap, setAuthorMap] = useState<Record<string, { name: string; email: string; role: string }>>({})
 
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
@@ -139,7 +140,8 @@ export function StatisticsPage() {
   }
 
   const isStaffAuthor = (role?: string) => !!role && role !== 'student'
-  const canSeeAuthor = (id: string, role?: string) => isStaffAuthor(role) || (effectiveRole !== 'student' && revealedAuthors.has(id))
+  const canSeeAuthor = (id: string, role?: string) =>
+    isStaffAuthor(role) || (effectiveRole !== 'student' && (showAllAuthors || revealedAuthors.has(id)))
 
   const { voteCounts, userVotes, fetchVotes, vote } = useRatingVotes()
 
@@ -611,9 +613,8 @@ export function StatisticsPage() {
   const getAuthorLabel = (itemId: string, studentId: string) =>
     canSeeAuthor(itemId, authorMap[studentId]?.role) ? formatDisplayName(authorMap[studentId]?.name) : ''
 
-  const buildReportContext = (kind: ReportKind, source: RatedItem[], single = false) => ({
+  const buildReportContext = (kind: ReportKind, source: RatedItem[]) => ({
     kind,
-    single,
     items: source.map<ReportItem>(item => ({
       id: item.id,
       courseName: item.courseName,
@@ -643,13 +644,13 @@ export function StatisticsPage() {
     }
   })
 
-  const handleExportReport = async (kind: ReportKind, source: RatedItem[], mode: 'pdf' | 'print', single = false) => {
+  const handleExportReport = async (kind: ReportKind, source: RatedItem[], mode: 'pdf' | 'print') => {
     if (source.length === 0) {
       showToast('No hay registros para exportar', 'error')
       return
     }
 
-    const context = buildReportContext(kind, source, single)
+    const context = buildReportContext(kind, source)
 
     if (mode === 'pdf') {
       try {
@@ -1116,12 +1117,29 @@ export function StatisticsPage() {
                 <p className="font-body-sm text-body-sm text-on-surface-variant min-w-0">
                   {activeList.length} {activeTab === 'comments' ? 'comentario' : 'sugerencia'}{activeList.length !== 1 ? 's' : ''} según los filtros activos
                 </p>
-                <ExportActions
-                  className="shrink-0 self-end sm:self-auto"
-                  disabled={activeList.length === 0}
-                  onExportPdf={() => handleExportReport(activeKind, activeList, 'pdf')}
-                  onPrint={() => handleExportReport(activeKind, activeList, 'print')}
-                />
+                <div className="flex items-center gap-sm shrink-0 self-end sm:self-auto">
+                  <ExportActions
+                    disabled={activeList.length === 0}
+                    onExportPdf={() => handleExportReport(activeKind, activeList, 'pdf')}
+                    onPrint={() => handleExportReport(activeKind, activeList, 'print')}
+                  />
+                  {effectiveRole !== 'student' && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllAuthors(prev => !prev)}
+                      aria-pressed={showAllAuthors}
+                      title={showAllAuthors ? 'Ocultar nombres de los autores' : 'Mostrar nombres de los autores'}
+                      aria-label={showAllAuthors ? 'Ocultar nombres de los autores' : 'Mostrar nombres de los autores'}
+                      className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors ${
+                        showAllAuthors
+                          ? 'bg-primary-container text-on-primary-container'
+                          : 'text-on-surface-variant hover:bg-secondary-container hover:text-primary'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-base">{showAllAuthors ? 'visibility' : 'visibility_off'}</span>
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 
@@ -1182,10 +1200,6 @@ export function StatisticsPage() {
                           )}
                         </div>
                         <div className="ml-auto flex items-center gap-sm shrink-0">
-                          <ExportActions
-                            onExportPdf={() => handleExportReport('comment', [item], 'pdf', true)}
-                            onPrint={() => handleExportReport('comment', [item], 'print', true)}
-                          />
                           {canEdit(item.studentId) && (
                             <>
                               {editingCommentId === item.id ? (
@@ -1225,7 +1239,7 @@ export function StatisticsPage() {
                               )}
                             </>
                           )}
-                          {effectiveRole !== 'student' && (
+                          {effectiveRole !== 'student' && !showAllAuthors && (
                             <button
                               onClick={() => toggleAuthor(item.id)}
                               className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors ${
@@ -1422,10 +1436,6 @@ export function StatisticsPage() {
                           )}
                         </div>
                         <div className="ml-auto flex items-center gap-sm shrink-0">
-                          <ExportActions
-                            onExportPdf={() => handleExportReport('suggestion', [item], 'pdf', true)}
-                            onPrint={() => handleExportReport('suggestion', [item], 'print', true)}
-                          />
                           {canEdit(item.studentId) && (
                             <>
                               {editingSuggestionId === item.id ? (
@@ -1465,7 +1475,7 @@ export function StatisticsPage() {
                               )}
                             </>
                           )}
-                          {effectiveRole !== 'student' && (
+                          {effectiveRole !== 'student' && !showAllAuthors && (
                             <button
                               onClick={() => toggleAuthor(item.id)}
                               className={`w-8 h-8 flex items-center justify-center rounded-full transition-colors ${
